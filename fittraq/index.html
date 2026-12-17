@@ -40,6 +40,9 @@ h2{font-weight:400;font-size:28px;line-height:1.1;margin:36px 4px 14px}
 #gate p{margin:0;color:var(--sub)}
 #signin{min-height:50px;padding:0 28px;border:0;border-radius:99px;background:var(--lime);color:#131410;font-weight:600;font-size:16px;cursor:pointer}
 #gateMsg{font-size:14px;color:var(--bad)}
+#inapp{display:grid;gap:10px;justify-items:center;padding:14px;border:1px solid var(--line);border-radius:18px;background:var(--deep);font-size:14px}
+#inapp b{color:var(--text)}
+#copyLink{min-height:44px;padding:0 20px;border:1px solid var(--acc);border-radius:99px;background:transparent;color:var(--acc);cursor:pointer}
 </style>
 <div id="gate">
   <div class="box">
@@ -48,6 +51,10 @@ h2{font-weight:400;font-size:28px;line-height:1.1;margin:36px 4px 14px}
     <p>Track your weight, food and workouts, and see if you're on track.</p>
     <button id="signin">Sign in with Google</button>
     <p id="gateMsg" role="status"></p>
+    <div id="inapp" hidden>
+      <p><b>Open Fittraq in Chrome or Safari to sign in.</b> Google blocks sign-in inside apps like WhatsApp and Instagram. Tap ⋮ or the share icon and choose "Open in browser", or copy the link.</p>
+      <button id="copyLink" type="button">Copy link</button>
+    </div>
   </div>
 </div>
 
@@ -246,7 +253,7 @@ input,select{width:100%;min-height:46px;border-radius:14px;border:1px solid var(
 
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
-import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
 import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 
 // Firebase web config (safe to be public; the Firestore rules protect the data)
@@ -560,15 +567,31 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',showIcon);
 showIcon();
 
 // ===== Sign in / sign out =====
+// Google blocks sign-in inside in-app browsers (WhatsApp, Instagram, Facebook, TikTok, X...)
+const inApp=/FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Line\/|Snapchat|TikTok|musical_ly|Twitter|; wv\)/i.test(navigator.userAgent);
+if(inApp)$('inapp').hidden=false;
+$('copyLink').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(location.href);$('copyLink').textContent='Link copied'}catch(e){$('copyLink').textContent=location.href}});
+const signInErrors={
+  'auth/unauthorized-domain':'This website address is not allowed in Firebase yet.',
+  'auth/network-request-failed':'No internet connection. Check your data and try again.',
+  'auth/popup-closed-by-user':'',
+  'auth/cancelled-popup-request':'',
+  'auth/web-storage-unsupported':'Your browser is blocking storage. Turn off private mode or try Chrome.',
+  'auth/internal-error':'Google sign-in had a problem. Try again in Chrome or Safari.'
+};
 $('signin').addEventListener('click',async()=>{
   $('gateMsg').textContent='';
   const provider=new GoogleAuthProvider();
+  provider.setCustomParameters({prompt:'select_account'});
   try{await signInWithPopup(auth,provider)}
   catch(e){
-    if(e?.code==='auth/popup-blocked'||e?.code==='auth/operation-not-supported-in-this-environment')signInWithRedirect(auth,provider);
-    else if(e?.code!=='auth/popup-closed-by-user')$('gateMsg').textContent='Sign-in failed. Try again.';
+    const code=e?.code||'unknown';
+    if(code==='auth/popup-blocked'||code==='auth/operation-not-supported-in-this-environment'){signInWithRedirect(auth,provider);return}
+    const msg=code in signInErrors?signInErrors[code]:'Sign-in failed. Try again in Chrome or Safari.';
+    if(msg)$('gateMsg').textContent=msg+' (code: '+code+')';
   }
 });
+getRedirectResult(auth).catch(e=>{$('gateMsg').textContent='Sign-in failed after redirect. Try again in Chrome or Safari. (code: '+(e?.code||'unknown')+')'});
 $('signout').addEventListener('click',()=>signOut(auth));
 
 let unsubs=[];
