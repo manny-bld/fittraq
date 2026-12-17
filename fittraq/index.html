@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fittraq</title>
+<meta name="description" content="Fittraq: track your weight, meals and workouts and see if you're on track for your goal.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b0c0a;--card:#f3f3ef;--ink:#131410;--mute:#7c7e76;--lime:#cff26e;--deep:#171913;--line:#2b2e25}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:#eef0e8;font:16px/1.5 Outfit,system-ui,sans-serif;overflow-x:clip}
+main{max-width:560px;margin:0 auto;padding:14px 14px 70px}
+button,input,select{font:inherit;color:inherit}
+h2{font-weight:400;font-size:28px;line-height:1.1;margin:36px 4px 14px}
+.card{background:var(--card);color:var(--ink);border-radius:30px;padding:22px}
+.lbl{font-size:14px;color:var(--mute)}
+:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ===== Sign-in screen (shown until you're signed in) ===== -->
+<style>
+#gate{position:fixed;inset:0;z-index:10;background:radial-gradient(90% 60% at 50% 110%,rgba(207,242,110,.35),var(--bg) 70%);display:grid;place-items:center;padding:24px;text-align:center}
+#gate .box{max-width:340px;display:grid;gap:14px;justify-items:center}
+#gate h1{margin:0;font-weight:400;font-size:44px;line-height:1.05}
+#gate p{margin:0;color:#b5b7ad}
+#signin{min-height:50px;padding:0 28px;border:0;border-radius:99px;background:var(--lime);color:#131410;font-weight:600;font-size:16px;cursor:pointer}
+#gateMsg{font-size:14px;color:#ff8a8a}
+</style>
+<div id="gate">
+  <div class="box">
+    <svg width="64" height="64" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="16" fill="#f3f3ef"/><path d="M9 21c3-8 13-8 16 0" stroke="#131410" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="17" cy="12" r="3" fill="#131410"/></svg>
+    <h1>Fittraq</h1>
+    <p>Track your weight, food and workouts, and see if you're on track.</p>
+    <button id="signin">Sign in with Google</button>
+    <p id="gateMsg" role="status"></p>
+  </div>
+</div>
+
+<main>
+
+<style>
+.top{display:flex;align-items:center;gap:12px;background:var(--card);color:var(--ink);border-radius:26px;padding:10px 12px 10px 14px}
+.top svg{flex:none}
+.top h1{flex:1;margin:0;font-weight:400;font-size:22px;text-align:center}
+.top time{font-size:14px;color:var(--mute);white-space:nowrap}
+#note{margin:10px 4px 0;font-size:14px;color:var(--lime)}
+#note:empty{display:none}
+</style>
+<header class="top">
+  <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="16" fill="#131410"/><path d="M9 21c3-8 13-8 16 0" stroke="#cff26e" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="17" cy="12" r="3" fill="#cff26e"/></svg>
+  <h1>Fittraq</h1>
+  <time id="today"></time>
+</header>
+<p id="note" role="status"></p>
+
+<style>
+.hero{margin-top:14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;align-items:center}
+.hero .big{font-size:52px;font-weight:300;line-height:1.05}
+.hero .big small{font-size:20px;color:var(--mute)}
+.ring{width:132px;height:132px;position:relative;grid-row:span 2}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-weight:400;font-size:26px}
+.ring b span{display:block;font-size:12px;color:var(--mute);text-align:center;line-height:1.2}
+#statusT{font-size:20px;font-weight:500;margin:0}
+#statusD{font-size:15px;color:#45473f;margin:2px 0 0}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;background:#131410;color:var(--lime);margin-bottom:8px}
+.week{grid-column:1/-1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:16px;padding-top:14px;border-top:1px solid #dddcd5}
+.day{text-align:center;font-size:12px;color:var(--mute)}
+.day b{display:block;font-weight:400;font-size:20px;color:var(--ink)}
+.day.now b{font-weight:600}
+.dots{display:flex;justify-content:center;gap:3px;height:8px;margin-top:4px}
+.dots i{width:6px;height:6px;border-radius:50%;background:#dcdbd3}
+.dots i.x.rest{background:none;box-shadow:inset 0 0 0 1.5px #d1475e}
+.dots i.w.on{background:#131410}.dots i.f.on{background:#9cc23a}.dots i.x.on{background:#d1475e}
+.key{grid-column:1/-1;display:flex;gap:14px;font-size:12px;color:var(--mute);justify-content:center}
+.key i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px}
+</style>
+<section class="card hero" aria-label="Goal progress">
+  <div>
+    <span class="pill" id="goalPill">No goal yet</span>
+    <div class="big"><span id="latest">–</span> <small>kg</small></div>
+    <div class="lbl" id="sub">Latest weigh-in</div>
+  </div>
+  <div class="ring">
+    <svg viewBox="0 0 120 120" aria-hidden="true">
+      <circle cx="60" cy="60" r="50" fill="none" stroke="#dfdfd7" stroke-width="12"/>
+      <circle id="arc" cx="60" cy="60" r="50" fill="none" stroke="#131410" stroke-width="12" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100"/>
+    </svg>
+    <b><div><span id="pct">–</span><span>of the way</span></div></b>
+  </div>
+  <div style="grid-column:1/-1;margin-top:12px">
+    <p id="statusT">Set your goal</p>
+    <p id="statusD">Scroll down to Goal and fill it in.</p>
+  </div>
+  <div class="week" id="week"></div>
+  <div class="key"><span><i style="background:#131410"></i>Weight</span><span><i style="background:#9cc23a"></i>Food</span><span><i style="background:#d1475e"></i>Workout</span></div>
+</section>
+
+<style>
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.stat{background:var(--deep);border:1px solid var(--line);border-radius:24px;padding:16px 16px 14px;position:relative;overflow:hidden}
+.stat::after{content:"";position:absolute;width:140px;height:140px;right:-50px;bottom:-70px;background:radial-gradient(circle,rgba(207,242,110,.35),transparent 65%)}
+.stat .lbl{color:#9a9c93}
+.stat b{display:block;font-weight:300;font-size:32px;line-height:1.15}
+.stat small{font-size:13px;color:#b5b7ad}
+.stat small.good{color:var(--lime)}.stat small.bad{color:#ff8a8a}
+</style>
+<section class="stats" id="stats" aria-label="This week"></section>
+
+<style>
+.recs-h{display:flex;align-items:center;justify-content:space-between;margin:36px 4px 14px}
+.recs-h h2{margin:0}
+.nav{display:flex;gap:6px}
+.nav button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--deep);cursor:pointer;font-size:20px}
+.recs{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px;scrollbar-width:none}
+.recs::-webkit-scrollbar{display:none}
+.rec{flex:0 0 80%;scroll-snap-align:start;border-radius:28px;padding:18px;min-height:220px;display:flex;flex-direction:column;gap:6px;background:radial-gradient(110% 80% at 60% 118%,rgba(207,242,110,.6),rgba(70,90,20,.35) 45%,var(--deep) 78%);border:1px solid #3a4228}
+.rec .k{font-size:13px;color:#b5b7ad}
+.rec h3{margin:0;font-weight:500;font-size:21px;line-height:1.2}
+.rec p{margin:0;font-size:15px;color:#d8dacf}
+.rec ul{margin:2px 0 0;padding-left:18px;font-size:15px;color:#eef0e8}
+.rec .use{margin-top:auto;align-self:flex-start;min-height:44px;padding:0 20px;border:0;border-radius:99px;background:var(--lime);color:#131410;font-weight:600;cursor:pointer}
+@media(min-width:520px){.rec{flex-basis:47%}}
+</style>
+<div class="recs-h"><h2>For you</h2><div class="nav"><button id="rp" aria-label="Previous tip">‹</button><button id="rn" aria-label="Next tip">›</button></div></div>
+<section class="recs" id="recs" aria-label="Recommendations" tabindex="0"></section>
+
+<style>
+.chart{margin-top:10px}
+.chart svg{display:block;width:100%;height:170px;margin-top:8px}
+.chart .row{display:flex;justify-content:space-between;align-items:baseline}
+</style>
+<section class="card chart">
+  <div class="row"><span style="font-size:18px">Weight</span><span class="lbl" id="chartNote">last 30 weigh-ins</span></div>
+  <svg id="chart" role="img" aria-label="Weight over time"></svg>
+</section>
+
+<style>
+.tabs{display:flex;gap:6px;background:var(--deep);border:1px solid var(--line);border-radius:99px;padding:5px}
+.tabs button{flex:1;border:0;background:none;border-radius:99px;padding:10px 0;min-height:44px;cursor:pointer;color:#b5b7ad}
+.tabs button[aria-selected=true]{background:var(--lime);color:#131410;font-weight:500}
+.logcard{margin-top:10px;border-radius:30px;padding:20px;background:radial-gradient(120% 90% at 50% 110%,rgba(207,242,110,.55),rgba(60,80,20,.35) 45%,var(--deep) 80%);border:1px solid #3a4228}
+form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+form .full{grid-column:1/-1}
+label{display:grid;gap:4px;font-size:13px;color:#c9cbc0}
+input,select{width:100%;min-height:46px;border-radius:14px;border:1px solid #3d4232;background:rgba(10,11,9,.7);padding:10px 12px;font-size:16px}
+.go{grid-column:1/-1;min-height:50px;border:0;border-radius:99px;background:var(--lime);color:#131410;font-weight:600;cursor:pointer;font-size:16px}
+.go:active{transform:scale(.98)}
+.go:disabled,.ghost:disabled{opacity:.6}
+.hint{grid-column:1/-1;margin:0;font-size:13px;color:#c9cbc0}
+.ghost{grid-column:1/-1;min-height:46px;border:1px solid var(--lime);background:rgba(10,11,9,.5);color:var(--lime);border-radius:99px;cursor:pointer;font-weight:500}
+</style>
+<h2>Log</h2>
+<div class="tabs" role="tablist">
+  <button role="tab" aria-selected="true" data-t="w">Weight</button>
+  <button role="tab" aria-selected="false" data-t="f">Food</button>
+  <button role="tab" aria-selected="false" data-t="x">Workout</button>
+</div>
+<div class="logcard">
+  <form id="fw" data-t="w">
+    <label>Date<input type="date" id="w_date" required></label>
+    <label>Weight (kg)<input type="number" id="w_kg" step="0.1" min="20" max="400" inputmode="decimal" required></label>
+    <label class="full">Note<input id="w_note" placeholder="e.g. morning, before breakfast"></label>
+    <button class="go">Save weigh-in</button>
+  </form>
+  <form id="ff" data-t="f" hidden>
+    <label>Date<input type="date" id="f_date" required></label>
+    <label>Meal<select id="f_meal"><option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snack</option></select></label>
+    <label class="full">Food<input id="f_food" placeholder="e.g. jollof rice and chicken" maxlength="300" required></label>
+    <label>Calories<input type="number" id="f_cal" min="0" step="1" inputmode="numeric" placeholder="auto"></label>
+    <label>Protein (g)<input type="number" id="f_pro" min="0" step="1" inputmode="numeric" placeholder="auto"></label>
+    <p class="hint" id="f_hint">Leave the numbers blank and they're estimated when you save. Add the portion for a better guess, e.g. "2 spoons of jollof rice and 1 chicken thigh".</p>
+    <button type="button" class="ghost" id="f_est">Estimate</button>
+    <button class="go" id="f_save">Save food</button>
+  </form>
+  <form id="fx" data-t="x" hidden>
+    <label>Date<input type="date" id="x_date" required></label>
+    <label>Type<select id="x_type"><option>Push</option><option>Pull</option><option>Legs</option><option>Upper body</option><option>Lower body</option><option>Full body</option><option>Cardio</option><option>Football</option></select></label>
+    <label class="full">Exercise<input id="x_ex" placeholder="e.g. bench press" maxlength="200"></label>
+    <label>Sets<input type="number" id="x_sets" min="0" inputmode="numeric"></label>
+    <label>Reps<input type="number" id="x_reps" min="0" inputmode="numeric"></label>
+    <label>Weight (kg)<input type="number" id="x_kg" min="0" step="0.5" inputmode="decimal"></label>
+    <label>Minutes<input type="number" id="x_min" min="0" inputmode="numeric"></label>
+    <label class="full">Calories burned<input type="number" id="x_burn" min="0" inputmode="numeric" placeholder="auto"></label>
+    <p class="hint" id="x_hint">Leave calories blank and they're estimated from the type, exercise, minutes and your weight.</p>
+    <button class="go" id="x_save">Save workout</button>
+    <button type="button" class="ghost" id="x_rest">No workout: log a rest day</button>
+  </form>
+</div>
+
+<style>
+.list{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.list li{display:flex;align-items:center;gap:12px;background:var(--deep);border:1px solid var(--line);border-radius:20px;padding:10px 8px 10px 14px}
+.list .tag{flex:none;width:36px;height:36px;border-radius:12px;display:grid;place-items:center;font-size:13px;font-weight:600;color:#131410}
+.list .txt{flex:1}
+.list .txt span{display:block;font-size:13px;color:#9a9c93}
+.list button{flex:none;width:44px;height:44px;border:0;border-radius:14px;background:none;color:#8d8f86;cursor:pointer;font-size:20px}
+.list button:hover{color:#ff8a8a}
+.empty{color:#9a9c93;font-size:15px;margin:4px}
+</style>
+<h2>Recent</h2>
+<ul class="list" id="recent"></ul>
+
+<style>
+.gcard{background:var(--card);color:var(--ink);border-radius:30px;padding:20px}
+.gcard label{color:#55574f}
+.gcard input,.gcard select{background:#fff;border-color:#d9d8d0;color:var(--ink)}
+.gcard .go{background:#131410;color:var(--lime)}
+.acct{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:24px;padding:0 4px;font-size:14px;color:#9a9c93}
+.acct button{min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:99px;background:var(--deep);cursor:pointer}
+</style>
+<h2>Goal</h2>
+<div class="gcard">
+  <form id="goalForm">
+    <label class="full">I want to<select id="g_type"><option value="">Choose…</option><option value="lose">Lose fat</option><option value="gain">Build muscle</option><option value="keep">Maintain</option></select></label>
+    <label>Start weight (kg)<input type="number" id="g_start" step="0.1" inputmode="decimal"></label>
+    <label>Target weight (kg)<input type="number" id="g_target" step="0.1" inputmode="decimal"></label>
+    <label>Start date<input type="date" id="g_sdate"></label>
+    <label>Target date<input type="date" id="g_tdate"></label>
+    <label>Calories a day<input type="number" id="g_cal" inputmode="numeric"></label>
+    <label>Protein a day (g)<input type="number" id="g_pro" inputmode="numeric"></label>
+    <label class="full">Workouts a week<input type="number" id="g_per" min="0" max="14" inputmode="numeric"></label>
+    <button class="go">Save goal</button>
+  </form>
+</div>
+<div class="acct"><span id="who"></span><button id="signout">Sign out</button></div>
+
+</main>
+
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
+import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
+
+// ===== 1. PASTE YOUR FIREBASE CONFIG HERE (Firebase console → Project settings → Your apps → Web app) =====
+const firebaseConfig = {
+   apiKey: "AIzaSyA1B3rV3dSUvCmMHyI8NdS19OMNGJZtNag",
+  authDomain: "fittraq-b937c.firebaseapp.com",
+  projectId: "fittraq-b937c",
+  storageBucket: "fittraq-b937c.firebasestorage.app",
+  messagingSenderId: "453750230579",
+  appId: "1:453750230579:web:4703063d058f881c811d46"
+};
+
+const fbApp = initializeApp(firebaseConfig);
+const auth = getAuth(fbApp);
+const fs = getFirestore(fbApp);
+
+// Each user's data lives under users/{their id}/..., e.g. users/abc123/foods/xyz
+function makeDb(userId) {
+  return {
+    collection: col => ({
+      onSnapshot: (ok, err) => onSnapshot(collection(fs, 'users', userId, col),
+        snap => ok({ docs: snap.docs.map(d => ({ id: d.id, data: () => d.data() })) }), err)
+    }),
+    doc: path => {
+      const ref = doc(fs, 'users', userId, ...path.split('/'));
+      return {
+        set: data => setDoc(ref, data),
+        delete: () => deleteDoc(ref),
+        onSnapshot: (ok, err) => onSnapshot(ref, snap => ok({ exists: snap.exists(), data: () => snap.data() }), err)
+      };
+    }
+  };
+}
+
+// Calls your own server function in /api, sending your sign-in token so only you can use it
+async function api(path, body) {
+  const token = await auth.currentUser?.getIdToken();
+  const r = await fetch(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+    body: JSON.stringify(body)
+  });
+  if (!r.ok) throw { code: r.status === 429 ? 'rate_limited' : r.status === 403 ? 'not_allowed' : 'error' };
+  return r.json();
+}
+
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const ago=n=>{const d=new Date();d.setDate(d.getDate()-n);return ymd(d)};
+const today=()=>ago(0);
+const num=v=>{const n=parseFloat(v);return isFinite(n)?n:null};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const fmt1=n=>n==null?'–':(Math.round(n*10)/10).toString();
+const S={goal:{},weights:[],foods:[],workouts:[]};
+let db=null,goalLoaded=false;
+const note=t=>$('note').textContent=t;
+
+$('today').textContent=new Date().toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+for(const id of['w_date','f_date','x_date'])if(!$(id).value)$(id).value=today();
+
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));
+  document.querySelectorAll('.logcard form').forEach(f=>f.hidden=f.dataset.t!==b.dataset.t);
+}));
+
+function metrics(){
+  const g=S.goal;
+  const w=S.weights.filter(x=>num(x.kg)).sort((a,b)=>(a.date+a.createdAt)<(b.date+b.createdAt)?-1:1);
+  const latest=w.length?+w.at(-1).kg:null;
+  const start=num(g.startWeight)??(w.length?+w[0].kg:null);
+  const target=num(g.targetWeight);
+  const avg=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:null;
+  const t0=ago(6),t1=ago(13),td=today();
+  const wk=avg(w.filter(x=>x.date>=t0&&x.date<=td).map(x=>+x.kg));
+  const pk=avg(w.filter(x=>x.date>=t1&&x.date<t0).map(x=>+x.kg));
+  const trend=wk!=null&&pk!=null?wk-pk:null;
+  const f=S.foods.filter(x=>x.date>=t0&&x.date<=td);
+  const fd=new Set(f.map(x=>x.date)).size;
+  const cal=fd?f.reduce((s,x)=>s+(num(x.cal)||0),0)/fd:null;
+  const pro=fd?f.reduce((s,x)=>s+(num(x.protein)||0),0)/fd:null;
+  const wo=new Set(S.workouts.filter(x=>x.date>=t0&&x.date<=td&&x.type!=='Rest').map(x=>x.date)).size;
+  let pct=null;
+  if(latest!=null&&start!=null&&target!=null)pct=start===target?1:Math.max(0,Math.min(1,(latest-start)/(target-start)));
+  let need=null;
+  if(latest!=null&&target!=null&&g.targetDate){const wks=(new Date(g.targetDate+'T12:00')-new Date())/6048e5;if(wks>0.5)need=(target-latest)/wks}
+  return{w,latest,start,target,trend,cal,pro,wo,pct,need};
+}
+
+function status(m){
+  const g=S.goal,t=m.trend;
+  if(!g.type)return['Set your goal','Scroll down to Goal and fill it in.'];
+  if(t==null)return['Keep logging','Weigh in most mornings for two weeks and your trend shows up here.'];
+  const d=(t>0?'+':'')+fmt1(t)+' kg vs last week. ';
+  const over=m.cal!=null&&num(g.cal)&&m.cal>num(g.cal);
+  const lowP=m.pro!=null&&num(g.protein)&&m.pro<num(g.protein);
+  if(g.type==='lose'){
+    if(t<-1.2)return['Dropping fast',d+'Faster than about 1 kg a week can cost muscle. Eat a little more.'];
+    return t<0?['On track',d+'Weight is coming down.'+(lowP?' Get your protein up to keep muscle.':'')]:['Off track',d+(over?'You are eating above your calorie target.':'Cut calories a little this week.')];
+  }
+  if(g.type==='gain'){
+    if(t>0.7)return['Gaining fast',d+'Some of that is likely fat. Ease calories down a little.'];
+    return t>0?['On track',d+'You are gaining.'+(lowP?' Push protein higher.':'')]:['Off track',d+'Eat more, especially protein.'];
+  }
+  return Math.abs(t)<=0.3?['On track',d+'Weight is steady.']:['Drifting',d+'Check your calories.'];
+}
+
+function render(){
+  const m=metrics(),g=S.goal;
+  $('latest').textContent=fmt1(m.latest);
+  const names={lose:'Lose fat',gain:'Build muscle',keep:'Maintain'};
+  $('goalPill').textContent=g.type?names[g.type]+(m.target!=null?' · '+fmt1(m.target)+' kg':''):'No goal yet';
+  let sub='Latest weigh-in';
+  if(m.latest!=null&&m.target!=null){const left=m.target-m.latest;sub=Math.abs(left)<0.05?'Target reached':fmt1(Math.abs(left))+' kg to go'}
+  if(m.need!=null&&Math.abs(m.need)>=0.05)sub+=' · '+fmt1(Math.abs(m.need))+' kg a week to hit your date';
+  $('sub').textContent=sub;
+  $('pct').textContent=m.pct==null?'–':Math.round(m.pct*100)+'%';
+  $('arc').setAttribute('stroke-dasharray',(m.pct==null?0:m.pct*100)+' 100');
+  const[st,sd]=status(m);$('statusT').textContent=st;$('statusD').textContent=sd;
+
+  const has=(arr,d)=>arr.some(x=>x.date===d);
+  let wk='';
+  for(let i=6;i>=0;i--){
+    const d=ago(i),dt=new Date(d+'T12:00');
+    wk+=`<div class="day${i?'':' now'}"><b>${dt.getDate()}</b>${dt.toLocaleDateString('en-GB',{weekday:'short'})}<div class="dots"><i class="w${has(S.weights,d)?' on':''}"></i><i class="f${has(S.foods,d)?' on':''}"></i><i class="x${S.workouts.some(x=>x.date===d&&x.type!=='Rest')?' on':S.workouts.some(x=>x.date===d)?' rest':''}"></i></div></div>`;
+  }
+  $('week').innerHTML=wk;
+
+  const vs=(v,t,unit,lowGood)=>{if(v==null||t==null)return'<small>'+(t==null?'set a target':'no logs yet')+'</small>';const d=v-t;const ok=lowGood?d<=0:d>=0;return`<small class="${ok?'good':'bad'}">${d>0?'+':''}${Math.round(d)}${unit} vs target</small>`};
+  const tg=S.goal,tr=m.trend;
+  const trendOk=tr==null?'':(tg.type==='lose'?tr<0:tg.type==='gain'?tr>0:Math.abs(tr)<=0.3)?'good':'bad';
+  const per=num(tg.perWeek);
+  const burnWk=S.workouts.filter(x=>x.date>=ago(6)&&x.date<=today()).reduce((s,x)=>s+(num(x.burned)||0),0);
+  const burnTxt=burnWk?' · ~'+Math.round(burnWk)+' kcal burned':'';
+  const cards=[
+    ['Weekly trend',tr==null?'–':(tr>0?'+':'')+fmt1(tr),tr==null?'<small>needs 2 weeks of weigh-ins</small>':`<small class="${trendOk}">kg vs last week</small>`],
+    ['Calories a day',m.cal==null?'–':Math.round(m.cal),vs(m.cal,num(tg.cal),'',tg.type!=='gain')],
+    ['Protein a day',m.pro==null?'–':Math.round(m.pro)+'g',vs(m.pro,num(tg.protein),'g',false)],
+    ['Workouts',m.wo+(per?'/'+per:''),per?`<small class="${m.wo>=per?'good':'bad'}">this week${burnTxt}</small>`:`<small>last 7 days${burnTxt}</small>`]
+  ];
+  $('stats').innerHTML=cards.map(c=>`<div class="stat"><div class="lbl">${c[0]}</div><b>${c[1]}</b>${c[2]}</div>`).join('');
+
+  renderRecs(m);
+  draw();
+
+  const all=[
+    ...S.weights.map(x=>({c:'weights',x,tag:'kg',bg:'#f3f3ef',t:fmt1(+x.kg)+' kg',s:x.note})),
+    ...S.foods.map(x=>({c:'foods',x,tag:'F',bg:'#cff26e',t:x.food,s:[x.meal,num(x.cal)!=null?(x.est?'~':'')+x.cal+' kcal':'',num(x.protein)!=null?x.protein+'g protein':''].filter(Boolean).join(' · ')})),
+    ...S.workouts.map(x=>x.type==='Rest'?{c:'workouts',x,tag:'R',bg:'#9a9c93',t:'Rest day',s:''}:({c:'workouts',x,tag:'W',bg:'#f08a9b',t:(x.type||'Workout')+(x.exercise?': '+x.exercise:''),s:[x.sets&&x.reps?x.sets+'×'+x.reps:'',x.kg?x.kg+' kg':'',x.min?x.min+' min':'',num(x.burned)!=null?(x.est?'~':'')+x.burned+' kcal burned':''].filter(Boolean).join(' · ')}))
+  ].sort((a,b)=>(b.x.date+b.x.createdAt)>(a.x.date+a.x.createdAt)?1:-1).slice(0,15);
+  $('recent').innerHTML=all.length?all.map(r=>`<li><span class="tag" style="background:${r.bg}">${r.tag}</span><span class="txt">${esc(r.t)}<span>${esc(new Date(r.x.date+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'}))}${r.s?' · '+esc(r.s):''}</span></span><button aria-label="Delete" data-c="${r.c}" data-id="${esc(r.x.id)}">×</button></li>`).join(''):'<p class="empty">Nothing logged yet. Start with today\'s weigh-in.</p>';
+}
+
+const PLANS={Push:['Bench press 4×8','Overhead press 3×8','Incline dumbbell press 3×10','Tricep dips 3×12'],Pull:['Pull-ups or lat pulldown 4×8','Barbell row 4×8','Face pulls 3×15','Bicep curls 3×12'],Legs:['Squats 4×8','Romanian deadlift 3×10','Walking lunges 3×12 each leg','Calf raises 4×15'],'Upper body':['Bench press 4×8','Barbell row 4×8','Overhead press 3×10','Pull-ups 3×8'],'Lower body':['Squats 4×8','Romanian deadlift 3×10','Lunges 3×12','Plank 3×45 s']};
+const NEXT={Push:'Pull',Pull:'Legs',Legs:'Push','Upper body':'Lower body','Lower body':'Upper body'};
+
+function recs(m){
+  const g=S.goal,R=[],kg=m.latest??num(g.startWeight),td=today();
+  const loggedToday=S.foods.some(x=>x.date===td);
+  const sumDay=k=>S.foods.filter(x=>x.date===td).reduce((s,x)=>s+(num(x[k])||0),0);
+  if(!g.type)R.push({k:'Start here',h:'Pick your goal',p:'Choose lose fat, build muscle or maintain in the Goal section below. Every tip here gets sharper once you do.'});
+  if(g.type&&kg){
+    const base=Math.round(kg*31/50)*50,sug=g.type==='lose'?base-450:g.type==='gain'?base+300:base,c=num(g.cal);
+    if(!c)R.push({k:'Calories',h:`Aim for about ${sug} kcal a day`,p:`A rough starting point for an active person at ${fmt1(kg)} kg. Your weekly trend will show if it needs adjusting.`,act:['cal',sug]});
+    else if(m.trend!=null){
+      let adj=0;
+      if(g.type==='lose'){if(m.trend>=0)adj=-200;else if(m.trend<-1.2)adj=200}
+      else if(g.type==='gain'){if(m.trend<=0)adj=250;else if(m.trend>0.7)adj=-150}
+      else if(Math.abs(m.trend)>0.3)adj=m.trend>0?-150:150;
+      if(adj)R.push({k:'Calories',h:`${adj>0?'Raise':'Lower'} to ${c+adj} kcal`,p:`Your weight moved ${(m.trend>0?'+':'')+fmt1(m.trend)} kg last week, which is off pace for your goal. A ${Math.abs(adj)} kcal change is enough.`,act:['cal',c+adj]});
+    }
+    const pt=Math.round(kg*(g.type==='keep'?1.6:g.type==='lose'?2:1.8)/5)*5;
+    if(!num(g.protein))R.push({k:'Protein',h:`Aim for ${pt} g a day`,p:'Protein keeps your muscle while you cut and builds it when you gain. Spread it over 3 or 4 meals.',act:['protein',pt]});
+    else if(loggedToday){const left=num(g.protein)-sumDay('protein');if(left>15)R.push({k:'Protein today',h:`${Math.round(left)} g to go today`,p:'Easy ways to close the gap:',list:['3 boiled eggs: about 18 g','Palm-sized grilled chicken: about 30 g','Grilled mackerel or tilapia: about 25 g','2 wraps of moi moi or a bowl of beans: about 15 g','Glass of milk or Greek yogurt: 8 to 15 g']})}
+  }
+  if(num(g.cal)&&loggedToday){const over=sumDay('cal')-num(g.cal);if(over>150)R.push({k:'Calories today',h:`${Math.round(over)} kcal over`,p:g.type==='gain'?'Fine while you are building muscle, as long as your weekly gain stays slow.':'One day won\'t ruin a week. Go lighter tomorrow: lean protein and vegetables, smaller portions of rice and swallow.'})}
+  const ws=S.workouts.filter(x=>x.type!=='Rest').sort((a,b)=>(a.date+a.createdAt)<(b.date+b.createdAt)?-1:1);
+  const last=ws.at(-1),per=num(g.perWeek);
+  const since=last?Math.round((new Date(td+'T12:00')-new Date(last.date+'T12:00'))/864e5):null;
+  if(per&&m.wo>=per)R.push({k:'Training',h:'Weekly target hit',p:`You've trained ${m.wo} days this week. Rest, stretch, or keep it light with a walk or easy football.`});
+  else{
+    const nx=last&&NEXT[last.type]?NEXT[last.type]:'Push';
+    R.push({k:'Next workout',h:S.workouts.some(x=>x.date===td&&x.type==='Rest')?`Resting today. Next: ${nx} day`:since>=3?`${since} days off. Time for ${nx}`:`Next up: ${nx} day`,p:last?`Your last session was ${last.type}${since===0?' today':since===1?' yesterday':''}.`:'Start a simple push, pull, legs rotation.',list:PLANS[nx]});
+  }
+  const byEx={};for(const x of ws)if(x.exercise&&num(x.kg))(byEx[x.exercise.toLowerCase()]??=[]).push(x);
+  for(const k in byEx){const a=byEx[k];if(a.length<2)continue;const[p,q]=a.slice(-2);if(+p.kg===+q.kg&&(num(q.reps)||0)>=(num(p.reps)||0)){R.push({k:'Get stronger',h:`Add weight to ${q.exercise}`,p:`You've done ${fmt1(+q.kg)} kg for two sessions. Try ${fmt1(+q.kg+2.5)} kg next time, even if your reps drop a little.`});break}}
+  if(!S.weights.some(x=>x.date===td))R.push({k:'Habit',h:'Weigh in today',p:'Same time each morning, after the toilet and before eating. Daily numbers bounce around; the weekly average is what counts.'});
+  const fdays=new Set(S.foods.filter(x=>x.date>=ago(6)&&x.date<=td).map(x=>x.date)).size;
+  if(fdays<4)R.push({k:'Habit',h:'Log food every day',p:S.foods.length?`You logged food on ${fdays} of the last 7 days. Gaps make your averages unreliable.`:'Log each meal with rough calories and protein. Estimates are fine; consistency matters more.'});
+  return R;
+}
+function renderRecs(m){
+  $('recs').innerHTML=recs(m).map(r=>`<article class="rec"><span class="k">${esc(r.k)}</span><h3>${esc(r.h)}</h3><p>${esc(r.p)}</p>${r.list?'<ul>'+r.list.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':''}${r.act?`<button class="use" data-f="${r.act[0]}" data-v="${r.act[1]}">Use this</button>`:''}</article>`).join('');
+}
+const rs=d=>$('recs').scrollBy({left:d*$('recs').clientWidth*0.8,behavior:'smooth'});
+$('rp').addEventListener('click',()=>rs(-1));$('rn').addEventListener('click',()=>rs(1));
+$('recs').addEventListener('keydown',e=>{if(e.key==='ArrowLeft')rs(-1);if(e.key==='ArrowRight')rs(1)});
+$('recs').addEventListener('click',async e=>{
+  const b=e.target.closest('button.use');if(!b)return;
+  const g={...S.goal,[b.dataset.f]:num(b.dataset.v)};
+  if(db&&!goalLoaded){note('Still loading your saved goal. Try again in a moment.');return}
+  S.goal=g;fillGoal();render();
+  if(!db)return;
+  try{await db.doc('settings/goal').set(g);note('Target updated.');setTimeout(()=>note(''),2500)}catch(er){note('Could not save: '+(er?.message||'error'))}
+});
+
+function draw(){
+  const svg=$('chart'),W=svg.clientWidth||320,H=170,p=14;
+  const w=metrics().w.slice(-30),t=num(S.goal.targetWeight);
+  if(w.length<2){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="#7c7e76" font-size="14">Log 2 weigh-ins to see your line</text>`;return}
+  const vals=w.map(x=>+x.kg).concat(t!=null?[t]:[]);
+  let lo=Math.min(...vals)-0.5,hi=Math.max(...vals)+0.5;
+  const X=i=>p+i*(W-2*p)/(w.length-1),Y=v=>p+(hi-v)*(H-2*p-16)/(hi-lo);
+  const pts=w.map((x,i)=>X(i)+','+Y(+x.kg)).join(' ');
+  const last=w.length-1;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  svg.innerHTML=(t!=null?`<line x1="${p}" x2="${W-p}" y1="${Y(t)}" y2="${Y(t)}" stroke="#9cc23a" stroke-dasharray="4 5"/><text x="${W-p}" y="${Y(t)-6}" text-anchor="end" fill="#6d8a22" font-size="12">target ${fmt1(t)}</text>`:'')+
+    `<polygon points="${p},${H-16} ${pts} ${X(last)},${H-16}" fill="#131410" opacity=".05"/>`+
+    `<polyline points="${pts}" fill="none" stroke="#131410" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`+
+    `<circle cx="${X(last)}" cy="${Y(+w[last].kg)}" r="6" fill="#fff" stroke="#131410" stroke-width="2"/>`+
+    `<text x="${p}" y="${H-2}" fill="#7c7e76" font-size="12">${esc(w[0].date.slice(5))}</text><text x="${W-p}" y="${H-2}" text-anchor="end" fill="#7c7e76" font-size="12">${esc(w[last].date.slice(5))}</text>`;
+}
+const ro=new ResizeObserver(draw);ro.observe($('chart'));
+
+async function add(col,data){
+  data.id=uid();data.createdAt=new Date().toISOString();
+  if(!db){note('Sign in to save.');return}
+  try{await db.doc(col+'/'+data.id).set(data)}catch(e){note('Could not save: '+(e?.message||'error'))}
+}
+$('recent').addEventListener('click',async e=>{
+  const b=e.target.closest('button[data-id]');if(!b||!db)return;
+  const{c,id}=b.dataset;
+  try{await db.doc(c+'/'+id).delete()}catch(er){note('Could not delete: '+(er?.message||'error'))}
+});
+
+$('fw').addEventListener('submit',e=>{e.preventDefault();add('weights',{date:$('w_date').value,kg:num($('w_kg').value),note:$('w_note').value.trim()});$('w_kg').value='';$('w_note').value=''});
+
+// ===== Food estimates: calls /api/estimate-food (Gemini) =====
+const HINT=$('f_hint').textContent;
+const estMsg=e=>e?.code==='rate_limited'?'Gemini limit reached. Try again in a minute, or enter the numbers yourself.':e?.code==='not_allowed'?'Your account is not allowed to use estimates.':'Could not estimate that. Enter the numbers yourself.';
+async function estimate(force){
+  const food=$('f_food').value.trim();
+  if(!food){note('Type what you ate first.');return null}
+  const b=$('f_est');b.disabled=true;$('f_save').disabled=true;b.textContent='Estimating…';
+  try{
+    const v=await api('/api/estimate-food',{food,meal:$('f_meal').value});
+    const cal=num(v?.cal),pro=num(v?.protein);
+    if(cal==null||pro==null)throw new Error('no numbers');
+    if(force||$('f_cal').value==='')$('f_cal').value=Math.round(cal);
+    if(force||$('f_pro').value==='')$('f_pro').value=Math.round(pro);
+    $('f_hint').textContent='Estimated'+(v?.portion?' for '+String(v.portion):'')+'. Change the numbers if you know better.';
+    return true;
+  }catch(e){
+    note(estMsg(e));
+    return null;
+  }finally{b.disabled=false;$('f_save').disabled=false;b.textContent='Estimate'}
+}
+$('f_est').addEventListener('click',()=>estimate(true));
+$('ff').addEventListener('submit',async e=>{
+  e.preventDefault();
+  let est=false;
+  if($('f_cal').value===''||$('f_pro').value===''){if(!await estimate(false))return;est=true}
+  add('foods',{date:$('f_date').value,meal:$('f_meal').value,food:$('f_food').value.trim(),cal:num($('f_cal').value),protein:num($('f_pro').value),est});
+  for(const i of['f_food','f_cal','f_pro'])$(i).value='';
+  $('f_hint').textContent=HINT;
+});
+
+// ===== Workout burn estimates: calls /api/estimate-burn (Gemini) =====
+$('fx').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const d={date:$('x_date').value,type:$('x_type').value,exercise:$('x_ex').value.trim(),sets:num($('x_sets').value),reps:num($('x_reps').value),kg:num($('x_kg').value),min:num($('x_min').value),burned:num($('x_burn').value),est:false};
+  if(d.burned==null){
+    const b=$('x_save');b.disabled=true;b.textContent='Estimating calories…';
+    const m=metrics(),bw=m.latest??num(S.goal.startWeight);
+    try{
+      const v=await api('/api/estimate-burn',{type:d.type,exercise:d.exercise,sets:d.sets,reps:d.reps,kg:d.kg,min:d.min,bodyweight:bw});
+      const k=num(v?.burned);if(k!=null){d.burned=Math.round(k);d.est=true}
+    }catch(er){note(estMsg(er)+' Saved without calories.')}
+    finally{b.disabled=false;b.textContent='Save workout'}
+  }
+  add('workouts',d);
+  for(const i of['x_ex','x_sets','x_reps','x_kg','x_min','x_burn'])$(i).value='';
+});
+$('x_rest').addEventListener('click',()=>{
+  const d=$('x_date').value||today();
+  if(S.workouts.some(x=>x.date===d&&x.type==='Rest')){note('That day is already a rest day.');setTimeout(()=>note(''),2500);return}
+  add('workouts',{date:d,type:'Rest'});
+  note('Rest day logged.');setTimeout(()=>note(''),2500);
+});
+
+const gmap=[['g_type','type'],['g_start','startWeight'],['g_target','targetWeight'],['g_sdate','startDate'],['g_tdate','targetDate'],['g_cal','cal'],['g_pro','protein'],['g_per','perWeek']];
+function fillGoal(){for(const[i,k]of gmap)if(document.activeElement!==$(i))$(i).value=S.goal[k]??''}
+$('goalForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const g={};for(const[i,k]of gmap){const v=$(i).value;g[k]=$(i).type==='number'?num(v):v}
+  if(!db)return;
+  if(!goalLoaded){note('Still loading your saved goal. Try again in a moment.');return}
+  S.goal=g;render();
+  try{await db.doc('settings/goal').set(g);note('Goal saved.');setTimeout(()=>note(''),2500)}catch(er){note('Could not save goal: '+(er?.message||'error'))}
+});
+
+// ===== Sign in / sign out =====
+$('signin').addEventListener('click',async()=>{
+  $('gateMsg').textContent='';
+  const provider=new GoogleAuthProvider();
+  try{await signInWithPopup(auth,provider)}
+  catch(e){
+    if(e?.code==='auth/popup-blocked'||e?.code==='auth/operation-not-supported-in-this-environment')signInWithRedirect(auth,provider);
+    else if(e?.code!=='auth/popup-closed-by-user')$('gateMsg').textContent='Sign-in failed. Try again.';
+  }
+});
+$('signout').addEventListener('click',()=>signOut(auth));
+
+let unsubs=[];
+onAuthStateChanged(auth,user=>{
+  unsubs.forEach(f=>f());unsubs=[];
+  S.goal={};S.weights=[];S.foods=[];S.workouts=[];goalLoaded=false;db=null;
+  $('gate').hidden=!!user;
+  $('who').textContent=user?'Signed in as '+(user.email||user.displayName||'you'):'';
+  render();
+  if(!user)return;
+  db=makeDb(user.uid);
+  const timer=setTimeout(()=>note('Still connecting… your entries will appear once it loads.'),10000);
+  const sub=col=>unsubs.push(db.collection(col).onSnapshot(s=>{clearTimeout(timer);note('');S[col]=s.docs.map(d=>({...d.data(),id:d.id}));render()},er=>{clearTimeout(timer);note('Could not load: '+(er?.message||'error'))}));
+  sub('weights');sub('foods');sub('workouts');
+  unsubs.push(db.doc('settings/goal').onSnapshot(s=>{goalLoaded=true;S.goal=s.exists?{...s.data()}:{};fillGoal();render()},er=>note('Could not load goal: '+(er?.message||'error'))));
+});
+}
+</script>
+</body>
+</html>
