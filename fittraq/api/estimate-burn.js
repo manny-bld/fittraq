@@ -1,5 +1,6 @@
 // POST /api/estimate-burn  { type, exercise, sets, reps, kg, min, bodyweight }  ->  { burned, minutes }
 import { verifyUser, isAllowed } from '../lib/verify-user.js';
+import { askGemini } from '../lib/gemini.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
@@ -20,31 +21,15 @@ export default async function handler(req, res) {
   // 3. Ask Gemini
   const prompt = `Estimate the calories burned in this workout by a young adult man${bodyweight ? ' weighing ' + bodyweight + ' kg' : ''}. Type: ${type}. Exercise: ${exercise || 'not given'}. Sets: ${sets ?? '?'}, reps: ${reps ?? '?'}, weight used: ${kg ?? '?'} kg. Duration: ${min ? min + ' minutes' : 'not given, assume a typical session for this type'}. Count only this workout's activity, not resting burn. Reply with JSON only: {"burned": integer kcal, "minutes": integer minutes you assumed}`;
 
-  const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash';
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-    method: 'POST',
-    headers: {
-      'x-goog-api-key': process.env.GEMINI_API_KEY,
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify({
-      contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: { responseMimeType: 'application/json' }
-    })
-  });
-
-  if (!r.ok) {
-    console.error('Gemini error', r.status, await r.text());
-    return res.status(r.status === 429 ? 429 : 502).json({ error: 'Gemini error' });
-  }
-
-  // 4. Send the number back to the app
-  const data = await r.json();
-  const text = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+  let result;
   try {
-    const v = JSON.parse(text);
-    res.json({ burned: Math.round(Number(v.burned)), minutes: Math.round(Number(v.minutes)) });
+    result = await askGemini(prompt);
   } catch {
-    res.status(502).json({ error: 'Could not read estimate' });
+    return res.status(502).json({ error: 'Could not read estimate' });
   }
+  if (!result.ok) return res.status(result.status === 429 || result.status === 503 ? 429 : 502).json({ error: 'Gemini error' });
+
+  // 4. Send the result back to the app
+  const v = result.value;
+  res.json({ burned: Math.round(Number(v.burned)), minutes: Math.round(Number(v.minutes)) });
 }
