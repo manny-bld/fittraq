@@ -1,18 +1,24 @@
 // Checks the sign-in token the app sends, so only signed-in users can use your Gemini key.
-import { initializeApp, getApps } from 'firebase-admin/app';
-import { getAuth } from 'firebase-admin/auth';
+// Uses the small `jose` library to check the token against Google's public keys.
+import { createRemoteJWKSet, jwtVerify } from 'jose';
 
-if (!getApps().length) {
-  initializeApp({ projectId: process.env.FIREBASE_PROJECT_ID });
-}
+const GOOGLE_KEYS = createRemoteJWKSet(
+  new URL('https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com')
+);
 
-// Returns the user (with .email) if the token is valid, otherwise null.
+// Returns the user ({ uid, email }) if the token is valid, otherwise null.
 export async function verifyUser(req) {
   const header = req.headers.authorization || '';
   if (!header.startsWith('Bearer ')) return null;
   const token = header.slice(7);
+  const projectId = process.env.FIREBASE_PROJECT_ID;
   try {
-    return await getAuth().verifyIdToken(token);
+    const { payload } = await jwtVerify(token, GOOGLE_KEYS, {
+      issuer: `https://securetoken.google.com/${projectId}`,
+      audience: projectId
+    });
+    if (!payload.sub) return null;
+    return { uid: payload.sub, email: payload.email || '' };
   } catch {
     return null;
   }
