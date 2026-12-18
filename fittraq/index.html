@@ -63,17 +63,17 @@ h2{font-weight:400;font-size:28px;line-height:1.1;margin:36px 4px 14px}
 <style>
 .top{display:flex;align-items:center;gap:12px;background:var(--card);color:var(--ink);border-radius:26px;padding:10px 12px 10px 14px}
 .top svg{flex:none}
-.top h1{flex:1;margin:0;font-weight:400;font-size:22px;text-align:center}
+.top h1{flex:1;margin:0;font-weight:400;font-size:22px}
 .top time{font-size:14px;color:var(--mute);white-space:nowrap}
 #note{margin:10px 4px 0;font-size:14px;color:var(--acc)}
-#theme{flex:none;width:40px;height:40px;border-radius:50%;border:0;background:#131410;color:var(--lime);display:grid;place-items:center;cursor:pointer}
+.hb{flex:none;width:40px;height:40px;border-radius:50%;border:0;background:#131410;color:var(--lime);display:grid;place-items:center;cursor:pointer}
 #note:empty{display:none}
 </style>
 <header class="top">
   <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="16" fill="#131410"/><path d="M9 21c3-8 13-8 16 0" stroke="#cff26e" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="17" cy="12" r="3" fill="#cff26e"/></svg>
   <h1>Fittraq</h1>
-  <time id="today"></time>
-  <button id="theme" aria-label="Switch light or dark mode"></button>
+  <button id="theme" class="hb" aria-label="Switch light or dark mode"></button>
+  <button id="openSettings" class="hb" aria-label="Settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 </header>
 <p id="note" role="status"></p>
 
@@ -110,11 +110,11 @@ h2{font-weight:400;font-size:28px;line-height:1.1;margin:36px 4px 14px}
       <circle cx="60" cy="60" r="50" fill="none" stroke="#dfdfd7" stroke-width="12"/>
       <circle id="arc" cx="60" cy="60" r="50" fill="none" stroke="#131410" stroke-width="12" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100"/>
     </svg>
-    <b><div><span id="pct">–</span><span>of the way</span></div></b>
+    <b><div><span id="pct">–</span><span id="ringLbl">of the way</span></div></b>
   </div>
   <div style="grid-column:1/-1;margin-top:12px">
     <p id="statusT">Set your goal</p>
-    <p id="statusD">Scroll down to Goal and fill it in.</p>
+    <p id="statusD">Open Settings (top right) to set your goal.</p>
   </div>
   <div class="week" id="week"></div>
   <div class="key"><span><i style="background:#131410"></i>Weight</span><span><i style="background:#9cc23a"></i>Food</span><span><i style="background:#d1475e"></i>Workout</span></div>
@@ -226,28 +226,86 @@ input,select{width:100%;min-height:46px;border-radius:14px;border:1px solid var(
 <ul class="list" id="recent"></ul>
 
 <style>
-.gcard{background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:30px;padding:20px}
-.gcard label{color:#55574f}
-.gcard input,.gcard select{background:#fff;border-color:#d9d8d0;color:var(--ink);color-scheme:light}
-.gcard .go{background:#131410;color:var(--lime)}
-.acct{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:24px;padding:0 4px;font-size:14px;color:var(--sub)}
-.acct button{min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:99px;background:var(--deep);cursor:pointer}
+dialog{border:0;padding:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;background:transparent;color:var(--text)}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+.sheet{position:absolute;left:0;right:0;bottom:0;margin:0 auto;max-width:560px;max-height:92vh;overflow:auto;background:var(--bg);border-radius:28px 28px 0 0;padding:20px 18px calc(24px + env(safe-area-inset-bottom))}
+@media(min-width:620px){.sheet{top:50%;bottom:auto;transform:translateY(-50%);border-radius:28px}}
+.sheet-h{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}
+.sheet h3{margin:0;font-weight:500;font-size:26px;line-height:1.15}
+.x{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--deep);cursor:pointer;font-size:22px;line-height:1}
+.sec{background:var(--deep);border:1px solid var(--line);border-radius:22px;padding:16px;margin-top:12px}
+.sec h4{margin:0 0 10px;font-weight:500;font-size:17px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;font-size:14px;color:var(--sub)}
+.plain{min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:99px;background:var(--deep);cursor:pointer}
+.lead{color:var(--sub2);margin:6px 0 16px}
+.err{color:var(--bad);font-size:14px;margin:10px 0 0}.err:empty{display:none}
+.ok{color:var(--acc);font-size:14px;margin:0;grid-column:1/-1}.ok:empty{display:none}
+.choices{display:grid;gap:8px}
+.choice{display:block;width:100%;text-align:left;padding:14px 16px;border-radius:18px;border:1.5px solid var(--line);background:var(--deep);cursor:pointer}
+.choice b{display:block;font-weight:500;font-size:17px}
+.choice span{font-size:14px;color:var(--sub)}
+.choice[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:6px}
+.seg .choice{text-align:center;padding:12px 6px}
+.seg .choice b{font-size:15px}.seg .choice span{font-size:12px}
+.q{font-size:14px;color:var(--sub2);margin:16px 0 8px}
+.dots2:focus{outline:none}
+.dots2{display:flex;gap:6px;justify-content:center;margin:0 0 14px}
+.dots2 i{width:8px;height:8px;border-radius:99px;background:var(--line)}
+.dots2 i.on{background:var(--acc);width:22px}
+.nav2{display:flex;gap:8px;margin-top:18px}
+.nav2 .go{flex:1;grid-column:auto}
+.ill{height:130px;border-radius:22px;display:grid;place-items:center;color:var(--acc);background:radial-gradient(90% 90% at 50% 115%,var(--glow),transparent 70%),var(--deep);border:1px solid var(--line);margin-bottom:16px}
+.skip{background:none;border:0;color:var(--sub);cursor:pointer;min-height:44px;font-size:14px}
+.targets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.small{font-size:13px;color:var(--sub);margin:8px 0 0}
 </style>
-<h2>Goal</h2>
-<div class="gcard">
-  <form id="goalForm">
-    <label class="full">I want to<select id="g_type"><option value="">Choose…</option><option value="lose">Lose fat</option><option value="gain">Build muscle</option><option value="keep">Maintain</option></select></label>
-    <label>Start weight (kg)<input type="number" id="g_start" step="0.1" inputmode="decimal"></label>
-    <label>Target weight (kg)<input type="number" id="g_target" step="0.1" inputmode="decimal"></label>
-    <label>Start date<input type="date" id="g_sdate"></label>
-    <label>Target date<input type="date" id="g_tdate"></label>
-    <label>Calories a day<input type="number" id="g_cal" inputmode="numeric"></label>
-    <label>Protein a day (g)<input type="number" id="g_pro" inputmode="numeric"></label>
-    <label class="full">Workouts a week<input type="number" id="g_per" min="0" max="14" inputmode="numeric"></label>
-    <button class="go">Save goal</button>
-  </form>
-</div>
-<div class="acct"><span id="who"></span><button id="signout">Sign out</button></div>
+
+<!-- ===== Settings ===== -->
+<dialog id="settings" aria-labelledby="setT"><div class="sheet">
+  <div class="sheet-h"><h3 id="setT">Settings</h3><button class="x" data-close aria-label="Close">×</button></div>
+  <div class="sec">
+    <h4>Your goal</h4>
+    <form id="goalForm">
+      <label class="full">I want to<select id="g_type"><option value="">Choose…</option><option value="lose">Lose fat (also for recomp)</option><option value="gain">Build muscle</option><option value="keep">Maintain</option></select></label>
+      <label>Sex<select id="g_sex"><option value="male">Male</option><option value="female">Female</option></select></label>
+      <label>Activity<select id="g_act"><option value="light">Light</option><option value="active">Active</option><option value="very">Very active</option></select></label>
+      <label>Start weight (kg)<input type="number" id="g_start" step="0.1" min="30" max="300" inputmode="decimal"></label>
+      <label>Target weight (kg)<input type="number" id="g_target" step="0.1" min="30" max="300" inputmode="decimal"></label>
+      <label>Start date<input type="date" id="g_sdate"></label>
+      <label>Target date<input type="date" id="g_tdate"></label>
+      <label>Calories a day<input type="number" id="g_cal" min="800" max="6000" inputmode="numeric"></label>
+      <label>Protein a day (g)<input type="number" id="g_pro" min="20" max="400" inputmode="numeric"></label>
+      <label class="full">Workouts a week<input type="number" id="g_per" min="0" max="14" inputmode="numeric"></label>
+      <button type="button" class="ghost" id="g_suggest">Suggest calories and protein for me</button>
+      <p class="err full" id="goalErr" style="grid-column:1/-1"></p>
+      <p class="ok" id="goalMsg"></p>
+      <button class="go">Save changes</button>
+    </form>
+  </div>
+  <div class="sec">
+    <h4>Help</h4>
+    <div class="row"><span>See how Fittraq works</span><button class="plain" id="replayTour">Show tutorial</button></div>
+    <div class="row" style="margin-top:8px"><span>Start your goal over</span><button class="plain" id="replaySetup">Run setup again</button></div>
+  </div>
+  <div class="sec"><div class="row"><span id="who"></span><button class="plain" id="signout">Sign out</button></div></div>
+</div></dialog>
+
+<!-- ===== First-time setup ===== -->
+<dialog id="setup" aria-label="Set up Fittraq"><div class="sheet">
+  <div class="dots2" id="setupDots" tabindex="-1" autofocus></div>
+  <div id="setupBody"></div>
+  <p class="err" id="setupErr"></p>
+  <div class="nav2"><button class="plain" id="setupBack">Back</button><button class="go" id="setupNext">Next</button></div>
+</div></dialog>
+
+<!-- ===== Tutorial ===== -->
+<dialog id="tour" aria-label="How Fittraq works"><div class="sheet">
+  <div class="dots2" id="tourDots" tabindex="-1" autofocus></div>
+  <div id="tourBody"></div>
+  <div class="nav2"><button class="plain" id="tourBack">Back</button><button class="go" id="tourNext">Next</button></div>
+  <div style="text-align:center"><button class="skip" id="tourSkip">Skip tutorial</button></div>
+</div></dialog>
 
 </main>
 
@@ -314,8 +372,7 @@ const S={goal:{},weights:[],foods:[],workouts:[]};
 let db=null,goalLoaded=false;
 const note=t=>$('note').textContent=t;
 
-$('today').textContent=new Date().toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
-for(const id of['w_date','f_date','x_date'])if(!$(id).value)$(id).value=today();
+for(const id of['w_date','f_date','x_date']){if(!$(id).value)$(id).value=today();$(id).max=today()}
 
 document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{
   document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));
@@ -339,7 +396,8 @@ function metrics(){
   const pro=fd?f.reduce((s,x)=>s+(num(x.protein)||0),0)/fd:null;
   const wo=new Set(S.workouts.filter(x=>x.date>=t0&&x.date<=td&&x.type!=='Rest').map(x=>x.date)).size;
   let pct=null;
-  if(latest!=null&&start!=null&&target!=null)pct=start===target?1:Math.max(0,Math.min(1,(latest-start)/(target-start)));
+  if(g.type==='keep'&&latest!=null&&start!=null)pct=Math.max(0,1-Math.abs(latest-start)/2);
+  else if(latest!=null&&start!=null&&target!=null)pct=start===target?1:Math.max(0,Math.min(1,(latest-start)/(target-start)));
   let need=null;
   if(latest!=null&&target!=null&&g.targetDate){const wks=(new Date(g.targetDate+'T12:00')-new Date())/6048e5;if(wks>0.5)need=(target-latest)/wks}
   return{w,latest,start,target,trend,cal,pro,wo,pct,need};
@@ -347,7 +405,7 @@ function metrics(){
 
 function status(m){
   const g=S.goal,t=m.trend;
-  if(!g.type)return['Set your goal','Scroll down to Goal and fill it in.'];
+  if(!g.type)return['Set your goal','Open Settings (top right) to set your goal.'];
   if(t==null)return['Keep logging','Weigh in most mornings for two weeks and your trend shows up here.'];
   const d=(t>0?'+':'')+fmt1(t)+' kg vs last week. ';
   const over=m.cal!=null&&num(g.cal)&&m.cal>num(g.cal);
@@ -373,6 +431,7 @@ function render(){
   if(m.need!=null&&Math.abs(m.need)>=0.05)sub+=' · '+fmt1(Math.abs(m.need))+' kg a week to hit your date';
   $('sub').textContent=sub;
   $('pct').textContent=m.pct==null?'–':Math.round(m.pct*100)+'%';
+  $('ringLbl').textContent=g.type==='keep'?'steady':'of the way';
   $('arc').setAttribute('stroke-dasharray',(m.pct==null?0:m.pct*100)+' 100');
   const[st,sd]=status(m);$('statusT').textContent=st;$('statusD').textContent=sd;
 
@@ -416,10 +475,10 @@ function recs(m){
   const g=S.goal,R=[],kg=m.latest??num(g.startWeight),td=today();
   const loggedToday=S.foods.some(x=>x.date===td);
   const sumDay=k=>S.foods.filter(x=>x.date===td).reduce((s,x)=>s+(num(x[k])||0),0);
-  if(!g.type)R.push({k:'Start here',h:'Pick your goal',p:'Choose lose fat, build muscle or maintain in the Goal section below. Every tip here gets sharper once you do.'});
+  if(!g.type)R.push({k:'Start here',h:'Pick your goal',p:'Open Settings (top right) and set your goal. Every tip here gets sharper once you do.'});
   if(g.type&&kg){
-    const base=Math.round(kg*31/50)*50,sug=g.type==='lose'?base-450:g.type==='gain'?base+300:base,c=num(g.cal);
-    if(!c)R.push({k:'Calories',h:`Aim for about ${sug} kcal a day`,p:`A rough starting point for an active person at ${fmt1(kg)} kg. Your weekly trend will show if it needs adjusting.`,act:['cal',sug]});
+    const T=suggestTargets(kg,g.type,g.sex,g.activity),sug=T.cal,c=num(g.cal);
+    if(!c)R.push({k:'Calories',h:`Aim for about ${sug} kcal a day`,p:`A starting point for you at ${fmt1(kg)} kg. Your weekly trend will show if it needs adjusting.`,act:['cal',sug]});
     else if(m.trend!=null){
       let adj=0;
       if(g.type==='lose'){if(m.trend>=0)adj=-200;else if(m.trend<-1.2)adj=200}
@@ -427,7 +486,7 @@ function recs(m){
       else if(Math.abs(m.trend)>0.3)adj=m.trend>0?-150:150;
       if(adj)R.push({k:'Calories',h:`${adj>0?'Raise':'Lower'} to ${c+adj} kcal`,p:`Your weight moved ${(m.trend>0?'+':'')+fmt1(m.trend)} kg last week, which is off pace for your goal. A ${Math.abs(adj)} kcal change is enough.`,act:['cal',c+adj]});
     }
-    const pt=Math.round(kg*(g.type==='keep'?1.6:g.type==='lose'?2:1.8)/5)*5;
+    const pt=T.protein;
     if(!num(g.protein))R.push({k:'Protein',h:`Aim for ${pt} g a day`,p:'Protein keeps your muscle while you cut and builds it when you gain. Spread it over 3 or 4 meals.',act:['protein',pt]});
     else if(loggedToday){const left=num(g.protein)-sumDay('protein');if(left>15)R.push({k:'Protein today',h:`${Math.round(left)} g to go today`,p:'Easy ways to close the gap:',list:['3 boiled eggs: about 18 g','Palm-sized grilled chicken: about 30 g','Grilled mackerel or tilapia: about 25 g','2 wraps of moi moi or a bowl of beans: about 15 g','Glass of milk or Greek yogurt: 8 to 15 g']})}
   }
@@ -457,9 +516,8 @@ $('recs').addEventListener('click',async e=>{
   const b=e.target.closest('button.use');if(!b)return;
   const g={...S.goal,[b.dataset.f]:num(b.dataset.v)};
   if(db&&!goalLoaded){note('Still loading your saved goal. Try again in a moment.');return}
-  S.goal=g;fillGoal();render();
   if(!db)return;
-  try{await db.doc('settings/goal').set(g);note('Target updated.');setTimeout(()=>note(''),2500)}catch(er){note('Could not save: '+(er?.message||'error'))}
+  try{await saveGoal(g);fillGoal();note('Target updated.');setTimeout(()=>note(''),2500)}catch(er){note('Could not save: '+(er?.message||'error'))}
 });
 
 function draw(){
@@ -488,10 +546,20 @@ async function add(col,data){
 $('recent').addEventListener('click',async e=>{
   const b=e.target.closest('button[data-id]');if(!b||!db)return;
   const{c,id}=b.dataset;
+  if(!confirm('Delete this entry? This can\'t be undone.'))return;
   try{await db.doc(c+'/'+id).delete()}catch(er){note('Could not delete: '+(er?.message||'error'))}
 });
 
-$('fw').addEventListener('submit',e=>{e.preventDefault();add('weights',{date:$('w_date').value,kg:num($('w_kg').value),note:$('w_note').value.trim()});$('w_kg').value='';$('w_note').value=''});
+const busy=new Set();
+const badDate=d=>{if(!d){note('Pick a date.');return true}if(d>today()){note('That date is in the future.');return true}return false};
+$('fw').addEventListener('submit',async e=>{
+  e.preventDefault();
+  if(busy.has('w')||badDate($('w_date').value))return;
+  const kg=num($('w_kg').value);if(kg==null||kg<20||kg>400){note('Enter a weight between 20 and 400 kg.');return}
+  busy.add('w');
+  try{await add('weights',{date:$('w_date').value,kg,note:$('w_note').value.trim().slice(0,200)});$('w_kg').value='';$('w_note').value=''}
+  finally{busy.delete('w')}
+});
 
 // ===== Food estimates: calls /api/estimate-food (Gemini) =====
 const HINT=$('f_hint').textContent;
@@ -516,46 +584,211 @@ async function estimate(force){
 $('f_est').addEventListener('click',()=>estimate(true));
 $('ff').addEventListener('submit',async e=>{
   e.preventDefault();
+  if(busy.has('f')||$('f_save').disabled||badDate($('f_date').value))return;
+  busy.add('f');try{
   let est=false;
   if($('f_cal').value===''||$('f_pro').value===''){if(!await estimate(false))return;est=true}
   add('foods',{date:$('f_date').value,meal:$('f_meal').value,food:$('f_food').value.trim(),cal:num($('f_cal').value),protein:num($('f_pro').value),est});
   for(const i of['f_food','f_cal','f_pro'])$(i).value='';
   $('f_hint').textContent=HINT;
+  }finally{busy.delete('f')}
 });
 
 // ===== Workout burn estimates: calls /api/estimate-burn (Gemini) =====
 $('fx').addEventListener('submit',async e=>{
   e.preventDefault();
+  if(busy.has('x')||badDate($('x_date').value))return;
+  busy.add('x');try{
   const d={date:$('x_date').value,type:$('x_type').value,exercise:$('x_ex').value.trim(),sets:num($('x_sets').value),reps:num($('x_reps').value),kg:num($('x_kg').value),min:num($('x_min').value),burned:num($('x_burn').value),est:false};
   if(d.burned==null){
     const b=$('x_save');b.disabled=true;b.textContent='Estimating calories…';
     const m=metrics(),bw=m.latest??num(S.goal.startWeight);
     try{
-      const v=await api('/api/estimate-burn',{type:d.type,exercise:d.exercise,sets:d.sets,reps:d.reps,kg:d.kg,min:d.min,bodyweight:bw});
+      const v=await api('/api/estimate-burn',{type:d.type,exercise:d.exercise,sets:d.sets,reps:d.reps,kg:d.kg,min:d.min,bodyweight:bw,sex:S.goal.sex});
       const k=num(v?.burned);if(k!=null){d.burned=Math.round(k);d.est=true}
     }catch(er){note(estMsg(er)+' Saved without calories.')}
     finally{b.disabled=false;b.textContent='Save workout'}
   }
-  add('workouts',d);
+  await add('workouts',d);
   for(const i of['x_ex','x_sets','x_reps','x_kg','x_min','x_burn'])$(i).value='';
+  }finally{busy.delete('x')}
 });
 $('x_rest').addEventListener('click',()=>{
   const d=$('x_date').value||today();
+  if(badDate(d))return;
   if(S.workouts.some(x=>x.date===d&&x.type==='Rest')){note('That day is already a rest day.');setTimeout(()=>note(''),2500);return}
   add('workouts',{date:d,type:'Rest'});
   note('Rest day logged.');setTimeout(()=>note(''),2500);
 });
 
-const gmap=[['g_type','type'],['g_start','startWeight'],['g_target','targetWeight'],['g_sdate','startDate'],['g_tdate','targetDate'],['g_cal','cal'],['g_pro','protein'],['g_per','perWeek']];
-function fillGoal(){for(const[i,k]of gmap)if(document.activeElement!==$(i))$(i).value=S.goal[k]??''}
+// ===== Goal targets =====
+// Rough daily calories: body weight x a factor for sex and activity, then adjusted for the goal.
+function suggestTargets(kg,type,sex,act){
+  const F={light:{male:28,female:25},active:{male:31,female:28},very:{male:34,female:31}};
+  const f=(F[act]||F.active)[sex==='female'?'female':'male'];
+  const maint=Math.round(kg*f/50)*50;
+  let cal=type==='lose'?maint-400:type==='gain'?maint+300:maint;
+  cal=Math.max(cal,sex==='female'?1200:1500);
+  const protein=Math.round(kg*(type==='lose'?2:type==='gain'?1.8:1.6)/5)*5;
+  return{cal,protein};
+}
+// Checks a goal makes sense; returns an error message or ''.
+function goalProblem(g){
+  if(!g.type)return'Choose what you want to do.';
+  const st=num(g.startWeight),tg=num(g.targetWeight);
+  if(st==null||st<30||st>300)return'Enter a start weight between 30 and 300 kg.';
+  if(g.type!=='keep'){
+    if(tg==null||tg<30||tg>300)return'Enter a target weight between 30 and 300 kg.';
+    if(g.type==='lose'&&tg>=st)return'To lose fat, your target weight should be below your start weight.';
+    if(g.type==='gain'&&tg<=st)return'To build muscle, your target weight should be above your start weight.';
+  }
+  if(g.targetDate&&g.targetDate<=today())return'Pick a target date in the future.';
+  const c=num(g.cal),p=num(g.protein);
+  if(c!=null&&(c<800||c>6000))return'Calories should be between 800 and 6,000 a day.';
+  if(p!=null&&(p<20||p>400))return'Protein should be between 20 and 400 g a day.';
+  return'';
+}
+async function saveGoal(g){
+  if(!db)throw new Error('Sign in first');
+  S.goal=g;render();
+  await db.doc('settings/goal').set(g);
+}
+
+const gmap=[['g_type','type'],['g_sex','sex'],['g_act','activity'],['g_start','startWeight'],['g_target','targetWeight'],['g_sdate','startDate'],['g_tdate','targetDate'],['g_cal','cal'],['g_pro','protein'],['g_per','perWeek']];
+function fillGoal(){for(const[i,k]of gmap)if(document.activeElement!==$(i))$(i).value=S.goal[k]??(i==='g_sex'?'male':i==='g_act'?'active':'')}
+$('g_suggest').addEventListener('click',()=>{
+  const kg=metrics().latest??num($('g_start').value);
+  if(!kg||!$('g_type').value){$('goalErr').textContent='Set your goal and start weight first.';return}
+  const T=suggestTargets(kg,$('g_type').value,$('g_sex').value,$('g_act').value);
+  $('g_cal').value=T.cal;$('g_pro').value=T.protein;$('goalErr').textContent='';$('goalMsg').textContent='Suggested. Tap Save changes to keep them.';
+});
 $('goalForm').addEventListener('submit',async e=>{
   e.preventDefault();
-  const g={};for(const[i,k]of gmap){const v=$(i).value;g[k]=$(i).type==='number'?num(v):v}
-  if(!db)return;
-  if(!goalLoaded){note('Still loading your saved goal. Try again in a moment.');return}
-  S.goal=g;render();
-  try{await db.doc('settings/goal').set(g);note('Goal saved.');setTimeout(()=>note(''),2500)}catch(er){note('Could not save goal: '+(er?.message||'error'))}
+  $('goalErr').textContent='';$('goalMsg').textContent='';
+  if(!goalLoaded){$('goalErr').textContent='Still loading your saved goal. Try again in a moment.';return}
+  const g={...S.goal};for(const[i,k]of gmap){const v=$(i).value;g[k]=$(i).type==='number'?num(v):v}
+  if(g.type==='keep')g.targetWeight=g.startWeight;
+  const prob=goalProblem({...g,targetDate:g.targetDate&&g.targetDate!==S.goal.targetDate?g.targetDate:''});
+  if(prob){$('goalErr').textContent=prob;return}
+  try{await saveGoal(g);$('goalMsg').textContent='Saved.'}catch(er){$('goalErr').textContent='Could not save: '+(er?.message||'error')}
 });
+
+// ===== Dialogs =====
+const openDlg=id=>{const d=$(id);if(!d.open)d.showModal()};
+const closeDlg=id=>{const d=$(id);if(d.open)d.close()};
+document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
+$('openSettings').addEventListener('click',()=>{fillGoal();$('goalErr').textContent='';$('goalMsg').textContent='';openDlg('settings')});
+$('replayTour').addEventListener('click',()=>{closeDlg('settings');openTour()});
+$('replaySetup').addEventListener('click',()=>{closeDlg('settings');openSetup()});
+
+// ===== First-time setup (3 steps) =====
+const SU={};let su=0;
+const ch=(k,v,title,desc)=>`<button type="button" class="choice" data-k="${k}" data-v="${v}" aria-pressed="${SU[k]===v}"><b>${title}</b>${desc?`<span>${desc}</span>`:''}</button>`;
+const setupSteps=[
+  ()=>`<h3>Let's set up Fittraq</h3><p class="lead">Three quick questions and you're ready.</p>
+    <p class="q">What do you want to do?</p>
+    <div class="choices">
+      ${ch('type','lose','Lose fat','Drop fat and keep your muscle. Pick this for a recomp too.')}
+      ${ch('type','gain','Build muscle','Gain weight slowly, mostly as muscle.')}
+      ${ch('type','keep','Maintain','Stay around your current weight.')}
+    </div>`,
+  ()=>`<h3>About you</h3><p class="lead">This sets your calorie and protein targets.</p>
+    <p class="q">Sex</p><div class="seg">${ch('sex','male','Male')}${ch('sex','female','Female')}</div>
+    <p class="q">How active are you?</p><div class="seg">${ch('activity','light','Light','Little exercise')}${ch('activity','active','Active','Train 3–5 days')}${ch('activity','very','Very active','Hard training or sport')}</div>
+    <div class="targets" style="margin-top:14px">
+      <label>Current weight (kg)<input type="number" id="su_start" step="0.1" min="30" max="300" inputmode="decimal" value="${SU.startWeight??''}"></label>
+      ${SU.type==='keep'?'':`<label>Target weight (kg)<input type="number" id="su_target" step="0.1" min="30" max="300" inputmode="decimal" value="${SU.targetWeight??''}"></label>`}
+      <label class="full" style="grid-column:1/-1">Target date (optional)<input type="date" id="su_tdate" min="${ago(-1)}" value="${SU.targetDate??''}"></label>
+    </div>`,
+  ()=>{const T=suggestTargets(SU.startWeight,SU.type,SU.sex,SU.activity);
+    if(SU.cal==null)SU.cal=T.cal;if(SU.protein==null)SU.protein=T.protein;if(SU.perWeek==null)SU.perWeek=SU.activity==='light'?3:SU.activity==='very'?5:4;
+    return`<h3>Your daily targets</h3><p class="lead">Worked out from your answers. You can change them now or later in Settings.</p>
+    <div class="targets">
+      <label>Calories a day<input type="number" id="su_cal" min="800" max="6000" inputmode="numeric" value="${SU.cal}"></label>
+      <label>Protein a day (g)<input type="number" id="su_pro" min="20" max="400" inputmode="numeric" value="${SU.protein}"></label>
+      <label style="grid-column:1/-1">Workouts a week<input type="number" id="su_per" min="0" max="14" inputmode="numeric" value="${SU.perWeek}"></label>
+    </div>
+    <p class="small">These are estimates. After two weeks of weigh-ins, Fittraq tells you if they need adjusting.</p>`}
+];
+function readSetup(){
+  if(su===1){SU.startWeight=num($('su_start').value);SU.targetWeight=SU.type==='keep'?SU.startWeight:num($('su_target')?.value);SU.targetDate=$('su_tdate').value||''}
+  if(su===2){SU.cal=num($('su_cal').value);SU.protein=num($('su_pro').value);SU.perWeek=num($('su_per').value)}
+}
+function setupError(){
+  if(su===0&&!SU.type)return'Pick one to continue.';
+  if(su===1){
+    if(!SU.sex)return'Choose your sex.';
+    if(!SU.activity)return'Choose how active you are.';
+    return goalProblem({type:SU.type,startWeight:SU.startWeight,targetWeight:SU.targetWeight,targetDate:SU.targetDate});
+  }
+  if(su===2)return goalProblem({...SU});
+  return'';
+}
+function renderSetup(){
+  $('setupBody').innerHTML=setupSteps[su]();
+  $('setupDots').innerHTML=setupSteps.map((_,i)=>`<i class="${i===su?'on':''}"></i>`).join('');
+  $('setupBack').style.visibility=su?'visible':'hidden';
+  $('setupNext').textContent=su===setupSteps.length-1?'Finish':'Next';
+  $('setupErr').textContent='';
+}
+$('setupBody').addEventListener('click',e=>{const b=e.target.closest('.choice');if(!b)return;readSetup();SU[b.dataset.k]=b.dataset.v;if(b.dataset.k!=='type'||true)renderSetup()});
+$('setupBack').addEventListener('click',()=>{readSetup();if(su>0){su--;renderSetup()}});
+$('setupNext').addEventListener('click',async()=>{
+  readSetup();
+  const prob=setupError();if(prob){$('setupErr').textContent=prob;return}
+  if(su===0)['cal','protein','perWeek'].forEach(k=>SU[k]=null);
+  if(su===1){SU.cal=null;SU.protein=null}
+  if(su<setupSteps.length-1){su++;renderSetup();return}
+  const btn=$('setupNext');if(btn.disabled)return;btn.disabled=true;btn.textContent='Saving…';
+  try{
+    const g={...S.goal,type:SU.type,sex:SU.sex,activity:SU.activity,startWeight:SU.startWeight,targetWeight:SU.targetWeight,startDate:today(),targetDate:SU.targetDate,cal:SU.cal,protein:SU.protein,perWeek:SU.perWeek};
+    await saveGoal(g);
+    if(!S.weights.some(x=>x.date===today()))await add('weights',{date:today(),kg:SU.startWeight,note:'Starting weight'});
+    closeDlg('setup');
+    if(!S.goal.tourSeen)openTour();
+  }catch(er){$('setupErr').textContent='Could not save: '+(er?.message||'error')}
+  finally{btn.disabled=false;btn.textContent='Finish'}
+});
+function openSetup(){
+  const g=S.goal;
+  Object.assign(SU,{type:g.type||'',sex:g.sex||'',activity:g.activity||'',startWeight:metrics().latest??num(g.startWeight),targetWeight:num(g.targetWeight),targetDate:g.targetDate&&g.targetDate>today()?g.targetDate:'',cal:null,protein:null,perWeek:null});
+  su=0;renderSetup();openDlg('setup');
+}
+
+// ===== Tutorial (4 slides) =====
+const ic=d=>`<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const tourSlides=[
+  {i:ic('<path d="M12 5v14M5 12h14"/>'),h:'Log your day',p:'Use the Log section to add your weight (best every morning), what you eat, and your workouts. On a day off, tap "log a rest day".'},
+  {i:ic('<path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>'),h:'AI does the maths',p:'Type what you ate, like "2 spoons of jollof rice and chicken", and leave calories blank. The AI estimates calories and protein, and calories burned for workouts. Numbers with ~ are estimates.'},
+  {i:ic('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 9 9"/>'),h:'Read your dashboard',p:'The ring shows how close you are to your target weight. Weekly trend compares this week\'s average weight with last week\'s. It needs about two weeks of weigh-ins to judge if you\'re on track.'},
+  {i:ic('<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.6.6 1 1.4 1 2.5h6c0-1.1.4-1.9 1-2.5A6 6 0 0 0 12 3z"/>'),h:'Follow your tips',p:'"For you" gives tips that change with your logs: when to adjust calories, what to train next, how much protein is left today. Change your goal anytime with the settings button at the top.'}
+];
+let tr=0;
+function renderTour(){
+  const t=tourSlides[tr];
+  $('tourBody').innerHTML=`<div class="ill">${t.i}</div><h3>${t.h}</h3><p class="lead">${esc(t.p)}</p>`;
+  $('tourDots').innerHTML=tourSlides.map((_,i)=>`<i class="${i===tr?'on':''}"></i>`).join('');
+  $('tourBack').style.visibility=tr?'visible':'hidden';
+  $('tourNext').textContent=tr===tourSlides.length-1?'Start tracking':'Next';
+}
+function openTour(){tr=0;renderTour();openDlg('tour')}
+async function finishTour(){
+  closeDlg('tour');
+  if(!S.goal.tourSeen&&db&&goalLoaded){try{await saveGoal({...S.goal,tourSeen:true})}catch(e){}}
+}
+$('tourBack').addEventListener('click',()=>{if(tr>0){tr--;renderTour()}});
+$('tourNext').addEventListener('click',()=>{if(tr<tourSlides.length-1){tr++;renderTour()}else finishTour()});
+$('tourSkip').addEventListener('click',finishTour);
+$('tour').addEventListener('cancel',e=>{e.preventDefault();finishTour()});
+
+// Opens setup for new users, then the tutorial, once per visit
+let firstRunShown=false;
+function maybeFirstRun(){
+  if(firstRunShown||!goalLoaded)return;
+  firstRunShown=true;
+  if(!S.goal.type)openSetup();
+  else if(!S.goal.tourSeen)openTour();
+}
 
 // ===== Light / dark mode =====
 const sun='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
@@ -597,7 +830,8 @@ $('signout').addEventListener('click',()=>signOut(auth));
 let unsubs=[];
 onAuthStateChanged(auth,user=>{
   unsubs.forEach(f=>f());unsubs=[];
-  S.goal={};S.weights=[];S.foods=[];S.workouts=[];goalLoaded=false;db=null;
+  S.goal={};S.weights=[];S.foods=[];S.workouts=[];goalLoaded=false;db=null;firstRunShown=false;
+  for(const d of ['settings','setup','tour'])closeDlg(d);
   $('gate').hidden=!!user;
   $('who').textContent=user?'Signed in as '+(user.email||user.displayName||'you'):'';
   render();
@@ -606,7 +840,7 @@ onAuthStateChanged(auth,user=>{
   const timer=setTimeout(()=>note('Still connecting… your entries will appear once it loads.'),10000);
   const sub=col=>unsubs.push(db.collection(col).onSnapshot(s=>{clearTimeout(timer);note('');S[col]=s.docs.map(d=>({...d.data(),id:d.id}));render()},er=>{clearTimeout(timer);note('Could not load: '+(er?.message||'error'))}));
   sub('weights');sub('foods');sub('workouts');
-  unsubs.push(db.doc('settings/goal').onSnapshot(s=>{goalLoaded=true;S.goal=s.exists?{...s.data()}:{};fillGoal();render()},er=>note('Could not load goal: '+(er?.message||'error'))));
+  unsubs.push(db.doc('settings/goal').onSnapshot(s=>{goalLoaded=true;S.goal=s.exists?{...s.data()}:{};fillGoal();render();maybeFirstRun()},er=>note('Could not load goal: '+(er?.message||'error'))));
 });
 }
 </script>
